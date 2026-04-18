@@ -20,14 +20,30 @@ func main() {
 	if err != nil {
 		log.Fatal("File does not exist")
 	}
+
+	html := ProcessSpreadsheet(f)
+
+	file, err := os.Create("output.html")
+	if err != nil {
+		log.Fatal("Failed to create file")
+	}
+
+	var outputData Data
+	outputData.Values = html
+	t, err := template.ParseFiles("index.html")
+	err = t.Execute(file, outputData)
+}
+
+func ProcessSpreadsheet(f *excelize.File) template.HTML {
+	var sb strings.Builder
 	sheetList := f.GetSheetList()
 	if len(sheetList) == 0 {
 		log.Fatal("File does not have any sheets")
 	}
-
-	var sb strings.Builder
-
 	rows, err := f.GetRows(sheetList[0])
+	if err != nil {
+		log.Fatal()
+	}
 	for _, row := range rows {
 		line1 := row[0]
 		address := strings.Split(row[1], " ")
@@ -46,16 +62,6 @@ func main() {
 		}
 		sb.WriteString("</ul></div>")
 	}
-
 	s := sb.String()
-
-	file, err := os.Create("output.html")
-	if err != nil {
-		log.Fatal("Failed to create file")
-	}
-
-	var outputData Data
-	outputData.Values = template.HTML(s)
-	t, err := template.ParseFiles("index.html")
-	err = t.Execute(file, outputData)
+	return template.HTML(s)
 }
