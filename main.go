@@ -1,12 +1,17 @@
 package main
 
 import (
+	"html/template"
 	"log"
 	"os"
 	"strings"
 
 	"github.com/xuri/excelize/v2"
 )
+
+type Data struct {
+	Values template.HTML
+}
 
 func main() {
 	fileName := "input.xlsx"
@@ -20,12 +25,7 @@ func main() {
 		log.Fatal("File does not have any sheets")
 	}
 
-
-	templateStart := "<!doctype html> <html lang='en'> <head> <meta charset='UTF-8' /> <meta name='viewport' content='width=device-width, initial-scale=1.0' /> <title>Document</title> <style> *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; } #page { width: 8.5in; height: 11in; display: grid; grid-template-columns: 1fr 1fr 1fr; grid-template-rows: repeat(10, 1fr); grid-auto-flow: column; align-items: center; font-family: Arial, Helvetica, sans-serif; font-size: 13pt; padding: 0.5in 0; } #page > div { padding-left: 0.3in; padding-top: 0.1in; padding-bottom: 0.1in; } ul, ol { list-style: none; } </style> </head> <body> <div id='page'>"
-	templateEnd := "</div> </body> </html>"
-
 	var sb strings.Builder
-	sb.WriteString(templateStart)
 
 	rows, err := f.GetRows(sheetList[0])
 	for _, row := range rows {
@@ -47,8 +47,15 @@ func main() {
 		sb.WriteString("</ul></div>")
 	}
 
-	sb.WriteString(templateEnd)
 	s := sb.String()
 
-	os.WriteFile("test.html", []byte(s), 0644)
+	file, err := os.Create("output.html")
+	if err != nil {
+		log.Fatal("Failed to create file")
+	}
+
+	var outputData Data
+	outputData.Values = template.HTML(s)
+	t, err := template.ParseFiles("index.html")
+	err = t.Execute(file, outputData)
 }
